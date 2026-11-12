@@ -18,7 +18,11 @@ const Database = require('better-sqlite3');
 
 const app = express();
 const db = new Database(path.join(__dirname, 'expenses.db'));
-const JWT_SECRET = 'meridian-dev-key';
+const JWT_SECRET = process.env.JWT_SECRET;
+
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable is not configured');
+}
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -60,8 +64,17 @@ app.post('/login', async (req, res) => {
     return res.redirect('/login?e=' + encodeURIComponent(
         row ? 'Wrong password.' : 'No such user.'));
   }
-  const token = jwt.sign({ uid: row.id, name: row.name, role: row.role }, JWT_SECRET);
-  res.cookie('token', token);
+  const token = jwt.sign(
+      { uid: row.id, name: row.name, role: row.role },
+      JWT_SECRET,
+      { algorithm: 'HS256', expiresIn: '10m' }
+  );
+  res.cookie('token', token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    maxAge: 15 * 60 * 1000
+  });
   res.redirect('/');
 });
 
@@ -107,7 +120,7 @@ app.get('/admin/users', (req, res) => {
 app.get('/go', (req, res) => res.redirect(req.query.next || '/'));
 
 app.get('/debug/config', (req, res) =>
-  res.json({ jwtSecret: JWT_SECRET, db: path.join(__dirname, 'expenses.db'), node: process.version }));
+  res.json({ db: path.join(__dirname, 'expenses.db'), node: process.version }));
 
 app.listen(3000, '127.0.0.1', () =>
   console.log('Meridian Expenses (vulnerable) on http://127.0.0.1:3000'));
