@@ -57,8 +57,8 @@ app.post('/login', async (req, res) => {
 
   const row = db.prepare(
       `SELECT id, name, role, password FROM users
-       WHERE username = '${username}'`
-  ).get();
+       WHERE username = ?`
+  ).get(username);
 
   if (!row || !(await argon2.verify(row.password, password || ''))) {
     return res.redirect('/login?e=' + encodeURIComponent(
@@ -107,8 +107,15 @@ app.get('/export', (req, res) => {
 
 app.post('/profile', (req, res) => {
   const u = currentUser(req);
-  const fields = Object.keys(req.body).map((k) => `${k} = '${req.body[k]}'`).join(', ');
-  db.exec(`UPDATE users SET ${fields} WHERE id = ${u.uid}`);
+  const { name } = req.body;
+
+  if (typeof name !== 'string' || !name.trim()) {
+    return res.status(400).send('Invalid name');
+  }
+
+  db.prepare(
+      'UPDATE users SET name = ? WHERE id = ?'
+  ).run(name.trim(), u.uid);
   res.redirect('/');
 });
 
