@@ -26,7 +26,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
+const argon2 = require('argon2');
 
 function currentUser(req) {
   const t = req.cookies.token;
@@ -48,15 +48,17 @@ app.get('/', (req, res) => {
 
 app.get('/login', (req, res) => res.render('login', { error: req.query.e || null }));
 
-app.post('/login', (req, res) => {
+app.post('/login', async (req, res) => {
   const { username, password } = req.body;
+
   const row = db.prepare(
-    `SELECT id, name, role FROM users
-     WHERE username = '${username}' AND password = '${md5(password || '')}'`).get();
-  if (!row) {
-    const exists = db.prepare('SELECT 1 FROM users WHERE username = ?').get(username);
+      `SELECT id, name, role, password FROM users
+       WHERE username = '${username}'`
+  ).get();
+
+  if (!row || !(await argon2.verify(row.password, password || ''))) {
     return res.redirect('/login?e=' + encodeURIComponent(
-      exists ? 'Wrong password.' : 'No such user.'));
+        row ? 'Wrong password.' : 'No such user.'));
   }
   const token = jwt.sign({ uid: row.id, name: row.name, role: row.role }, JWT_SECRET);
   res.cookie('token', token);
