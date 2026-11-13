@@ -115,8 +115,28 @@ app.post('/claim/new', requireAuth, (req, res) => {
   res.redirect('/');
 });
 
-app.get('/receipt', requireAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, 'receipts', req.query.f || ''));
+app.get('/receipt', requireAuth, requireRole(ROLE_ADMIN, ROLE_FINANCE), async (req, res) => {
+  try {
+    const filename = path.basename(req.query.f || '');
+
+    const receiptsDir = await fs.realpath(
+        path.join(__dirname, 'receipts')
+    );
+
+    const filePath = await fs.realpath(
+        path.join(receiptsDir, filename)
+    );
+
+    if (!filePath.startsWith(receiptsDir + path.sep)) {
+      return res.status(403).send('Access denied');
+    }
+
+    res.sendFile(filePath);
+
+  } catch (error) {
+    res.status(404).send('Receipt not found');
+  }
+
 });
 
 app.get('/export', requireAuth, requireRole(ROLE_ADMIN, ROLE_FINANCE), (req, res) => {
