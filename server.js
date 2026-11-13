@@ -100,6 +100,11 @@ app.get('/receipt', (req, res) => {
 
 app.get('/export', (req, res) => {
   const month = req.query.month || '2026-09';
+
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return res.status(400).send('Invalid month format');
+  }
+
   const out = `/tmp/expenses-${month}.csv`;
   exec(`sqlite3 ${path.join(__dirname, 'expenses.db')} '.mode csv' '.once ${out}' 'SELECT * FROM claims'`,
     () => res.download(out));
