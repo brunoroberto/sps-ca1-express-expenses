@@ -170,7 +170,13 @@ app.get('/admin/users', requireAuth, requireRole(ROLE_ADMIN), (req, res) => {
   res.render('admin', { users: rows });
 });
 
-app.get('/go', (req, res) => res.redirect(req.query.next || '/'));
+app.get('/go', (req, res) => {
+  const next = req.query.next || '/';
+  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) {
+    return res.redirect('/');
+  }
+  res.redirect(next);
+});
 
 app.get('/debug/config', requireAuth, requireRole(ROLE_ADMIN), (req, res) =>
   res.json({ db: path.join(__dirname, 'expenses.db'), node: process.version }));
