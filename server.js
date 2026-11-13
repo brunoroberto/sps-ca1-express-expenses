@@ -30,6 +30,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 
+const ROLE_ADMIN = "admin";
+const ROLE_FINANCE = "finance";
+
 const argon2 = require('argon2');
 
 function currentUser(req) {
@@ -40,6 +43,24 @@ function currentUser(req) {
   } catch (e) {
     return null;
   }
+}
+
+function requireAuth(req, res, next) {
+  const user = currentUser(req);
+  if (!user) {
+    return res.status(401).send('Authentication required');
+  }
+  req.user = user;
+  next();
+}
+
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).send('Access denied');
+    }
+    next();
+  };
 }
 
 app.get('/', (req, res) => {
@@ -80,25 +101,25 @@ app.post('/login', async (req, res) => {
 
 app.get('/logout', (req, res) => { res.clearCookie('token'); res.redirect('/login'); });
 
-app.get('/claim/:id', (req, res) => {
-  const row = db.prepare('SELECT * FROM claims WHERE id = ?').get(req.params.id);
+app.get('/claim/:id', requireAuth, (req, res) => {
+  const row = db.prepare('SELECT * FROM claims WHERE id = ? and user_id = ?').get(req.params.id, req.user.uid);
   if (!row) return res.status(404).send('Not found');
   res.render('claim', { c: row });
 });
 
-app.post('/claim/new', (req, res) => {
-  const u = currentUser(req);
+app.post('/claim/new', requireAuth, (req, res) => {
+  const u = req.user;
   db.prepare(`INSERT INTO claims (user_id, merchant, amount, note, status)
               VALUES (?,?,?,?,'pending')`)
     .run(u && u.uid, req.body.merchant, req.body.amount, req.body.note);
   res.redirect('/');
 });
 
-app.get('/receipt', (req, res) => {
+app.get('/receipt', requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, 'receipts', req.query.f || ''));
 });
 
-app.get('/export', (req, res) => {
+app.get('/export', requireAuth, requireRole(ROLE_ADMIN, ROLE_FINANCE), (req, res) => {
   const month = req.query.month || '2026-09';
 
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
@@ -110,8 +131,8 @@ app.get('/export', (req, res) => {
     () => res.download(out));
 });
 
-app.post('/profile', (req, res) => {
-  const u = currentUser(req);
+app.post('/profile', requireAuth, (req, res) => {
+  const u = req.user;
   const { name } = req.body;
 
   if (typeof name !== 'string' || !name.trim()) {
@@ -124,14 +145,14 @@ app.post('/profile', (req, res) => {
   res.redirect('/');
 });
 
-app.get('/admin/users', (req, res) => {
+app.get('/admin/users', requireAuth, requireRole(ROLE_ADMIN), (req, res) => {
   const rows = db.prepare('SELECT id, username, name, role FROM users').all();
   res.render('admin', { users: rows });
 });
 
 app.get('/go', (req, res) => res.redirect(req.query.next || '/'));
 
-app.get('/debug/config', (req, res) =>
+app.get('/debug/config', requireAuth, requireRole(ROLE_ADMIN), (req, res) =>
   res.json({ db: path.join(__dirname, 'expenses.db'), node: process.version }));
 
 app.listen(3000, '127.0.0.1', () =>
