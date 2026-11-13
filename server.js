@@ -82,8 +82,7 @@ app.post('/login', async (req, res) => {
   ).get(username);
 
   if (!row || !(await argon2.verify(row.password, password || ''))) {
-    return res.redirect('/login?e=' + encodeURIComponent(
-        row ? 'Wrong password.' : 'No such user.'));
+    return res.redirect('/login?e=' + encodeURIComponent(        'Invalid credentials'));
   }
   const token = jwt.sign(
       { uid: row.id, name: row.name, role: row.role },
