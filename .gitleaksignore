@@ -1,0 +1,7 @@
+# Accepted findings. Each entry: reason, owner, review date. Count these in the evaluation.
+#
+# hardcodedJwtSecretInHistory: hard coded JWT secret in the original CA1 code (commit ab9dd07).
+# Reason: course-issued teaching value, never used in production. Rotated in 3286d35
+# (secret now comes from the JWT_SECRET environment variable). Removing it would mean
+# rewriting published history. Owner: Bruno Fernandes. Review: 2027-03-01.
+ab9dd079c4eff1a763c0fc0dd592bf5825453f8f:server.js:meridian-hardcoded-jwt-secret:21

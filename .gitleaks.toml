@@ -1,0 +1,12 @@
+# Gitleaks config: the default rules plus one rule for this codebase.
+# Why: the baseline run missed the hard coded JWT secret in ab9dd07 because a
+# short, low entropy string matches none of the default key formats.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "meridian-hardcoded-jwt-secret"
+description = "JWT signing secret assigned as a string literal"
+regex = '''(?i)\b(?:jwt[_-]?secret|signing[_-]?key)\b\s*[:=]\s*['"`]([^'"`\s]{8,})['"`]'''
+secretGroup = 1
+keywords = ["jwt_secret", "jwt-secret", "jwtsecret", "signing_key", "signing-key"]

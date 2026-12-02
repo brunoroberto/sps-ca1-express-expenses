@@ -1,0 +1,14 @@
+# Dependabot: watches dependencies on main all the time, so a new advisory against
+# code that has not changed still raises an alert and a security update PR.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      dev-dependencies: { dependency-type: development }
+  # The pipeline's own actions are supply chain too (pinned by SHA, Dependabot bumps them).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }

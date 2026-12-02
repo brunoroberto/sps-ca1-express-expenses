@@ -1,0 +1,13 @@
+#!/bin/sh
+# Local convenience, not a control: `git commit --no-verify` skips it.
+# The CI pipeline is the real gate. Install with: npm run hooks
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --no-banner -c .gitleaks.toml --redact || exit 1
+else
+  echo "pre-commit: gitleaks not installed, skipping secret scan (CI will still run it)"
+fi
+FILES=$(git diff --cached --name-only --diff-filter=ACM -- '*.js')
+if [ -n "$FILES" ]; then
+  # shellcheck disable=SC2086
+  npx --no-install eslint --quiet $FILES || { echo "pre-commit: ESLint errors in staged files"; exit 1; }
+fi
