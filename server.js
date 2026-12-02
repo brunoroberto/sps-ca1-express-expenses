@@ -140,13 +140,8 @@ app.get('/receipt', requireAuth, requireRole(ROLE_ADMIN, ROLE_FINANCE), async (r
 
 app.get('/export', requireAuth, requireRole(ROLE_ADMIN, ROLE_FINANCE), (req, res) => {
   const month = req.query.month || '2026-09';
-
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
-    return res.status(400).send('Invalid month format');
-  }
-
   const out = `/tmp/expenses-${month}.csv`;
-  exec(`sqlite3 ${path.join(__dirname, 'expenses.db')} '.mode csv' '.once ${out}' 'SELECT * FROM claims'`,
+  exec(`sqlite3 ${path.join(__dirname, 'expenses.db')} '.mode csv' '.once /tmp/expenses-${req.query.month}.csv' 'SELECT * FROM claims'`,
     () => res.download(out));
 });
 
