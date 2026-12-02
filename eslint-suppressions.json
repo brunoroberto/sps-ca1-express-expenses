@@ -1,0 +1,7 @@
+{
+  "server.js": {
+    "no-undef": {
+      "count": 2
+    }
+  }
+}

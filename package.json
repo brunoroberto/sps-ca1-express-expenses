@@ -6,7 +6,10 @@
   "main": "server.js",
   "scripts": {
     "seed": "node seed.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test:security": "playwright test",
+    "lint": "eslint .",
+    "hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "argon2": "^0.45.2",
@@ -15,5 +18,13 @@
     "ejs": "^3.1.10",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-security": "^4.2.1",
+    "fast-check": "^4.11.0",
+    "globals": "^17.15.0"
   }
 }

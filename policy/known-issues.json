@@ -1,0 +1,49 @@
+{
+  "_comment": "Accepted-risk register. Every known finding the pipeline tolerates is listed here with a reason, an owner and a review date. Playwright tests listed under 'tests' are marked expected-to-fail until review_by; after that date they fail the build again. If a listed bug gets fixed, its test passes unexpectedly and the build fails until the entry is removed.",
+  "issues": [
+    {
+      "id": "hardcodedJwtSecretInHistory",
+      "gate": "gitleaks",
+      "where": "ab9dd07 server.js:21 (history)",
+      "reason": "Course-issued teaching secret in the original CA1 commit. Rotated in 3286d35 (now read from JWT_SECRET). Rewriting published history is not worth it.",
+      "owner": "Bruno Fernandes",
+      "review_by": "2027-03-01",
+      "suppressed_in": ".gitleaksignore"
+    },
+    {
+      "id": "receiptFsNotImported",
+      "gate": "eslint + custom tests",
+      "where": "server.js:121,125",
+      "reason": "fs is never imported, so /receipt always returns 404. Real bug, left in place: CA2 must not change the application.",
+      "owner": "Bruno Fernandes",
+      "review_by": "2027-03-01",
+      "suppressed_in": "eslint-suppressions.json (no-undef x2)",
+      "tests": [
+        "receiptFinanceAndAdminOnly achen",
+        "receiptFinanceAndAdminOnly admin"
+      ]
+    },
+    {
+      "id": "claimAmountNotValidated",
+      "gate": "custom tests",
+      "where": "server.js:109 POST /claim/new",
+      "reason": "No validation of claim amount: zero, negative and non numeric amounts are stored. Real bug, left in place: CA2 must not change the application.",
+      "owner": "Bruno Fernandes",
+      "review_by": "2027-03-01",
+      "tests": [
+        "claimAmountPositive invalid"
+      ]
+    },
+    {
+      "id": "claimNoteStoredXss",
+      "gate": "custom tests",
+      "where": "views/claim.ejs:6",
+      "reason": "Claim note rendered unescaped (<%- %>), stored XSS. Real bug, left in place: CA2 must not change the application.",
+      "owner": "Bruno Fernandes",
+      "review_by": "2027-03-01",
+      "tests": [
+        "claimNoteNotExecuted"
+      ]
+    }
+  ]
+}

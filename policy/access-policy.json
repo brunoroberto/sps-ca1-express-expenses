@@ -1,0 +1,151 @@
+{
+  "_comment": "Meridian Expenses access policy. Written from the business rules, not read off the code. One test is generated per rule per subject. 'allow' lists users or roles; everyone else must be refused and must not see the marker text. A refusal is 401 or 403. A rule may also accept 404 ('hide_existence'), which is fine for records that belong to someone else.",
+  "public": {
+    "_comment": "Routes anyone may call without signing in. Everything else must use requireAuth.",
+    "routes": [
+      "GET /",
+      "GET /login",
+      "POST /login",
+      "GET /logout",
+      "GET /go"
+    ]
+  },
+  "subjects": {
+    "anon": {
+      "role": null
+    },
+    "jdoe": {
+      "role": "staff",
+      "uid": 1
+    },
+    "rsmith": {
+      "role": "staff",
+      "uid": 2
+    },
+    "achen": {
+      "role": "finance",
+      "uid": 3
+    },
+    "admin": {
+      "role": "admin",
+      "uid": 4
+    }
+  },
+  "rules": [
+    {
+      "name": "claimReadOwnerOnlyJdoe",
+      "route": "GET /claim/:id",
+      "method": "get",
+      "path": "/claim/1",
+      "allow": [
+        "user:jdoe"
+      ],
+      "marker": "Dublin Coach",
+      "cwe": "CWE-639",
+      "wstg": "WSTG-ATHZ-04",
+      "threat": "A member of staff reads another person's expense claim by changing the id",
+      "hide_existence": true
+    },
+    {
+      "name": "claimReadOwnerOnlyRsmith",
+      "route": "GET /claim/:id",
+      "method": "get",
+      "path": "/claim/3",
+      "allow": [
+        "user:rsmith"
+      ],
+      "marker": "Tesco",
+      "cwe": "CWE-639",
+      "wstg": "WSTG-ATHZ-04",
+      "threat": "Same as claimReadOwnerOnlyJdoe in the other direction, and finance or admin browsing staff claims",
+      "hide_existence": true
+    },
+    {
+      "name": "claimCreateSignedInOnly",
+      "route": "POST /claim/new",
+      "method": "post",
+      "path": "/claim/new",
+      "allow": [
+        "role:staff",
+        "role:finance",
+        "role:admin"
+      ],
+      "body": {
+        "merchant": "Policy test",
+        "amount": "10",
+        "note": "x"
+      },
+      "cwe": "CWE-306",
+      "wstg": "WSTG-ATHZ-02",
+      "threat": "An anonymous visitor files claims into the system"
+    },
+    {
+      "name": "receiptFinanceAndAdminOnly",
+      "route": "GET /receipt",
+      "method": "get",
+      "path": "/receipt?f=claim-1.txt",
+      "allow": [
+        "role:finance",
+        "role:admin"
+      ],
+      "marker": "receipt for claim 1",
+      "cwe": "CWE-862",
+      "wstg": "WSTG-ATHZ-02",
+      "threat": "Staff or visitors download receipts, which hold personal spending details"
+    },
+    {
+      "name": "exportFinanceAndAdminOnly",
+      "route": "GET /export",
+      "method": "get",
+      "path": "/export?month=2026-09",
+      "allow": [
+        "role:finance",
+        "role:admin"
+      ],
+      "cwe": "CWE-862",
+      "wstg": "WSTG-ATHZ-02",
+      "threat": "Staff or visitors export every claim in the company"
+    },
+    {
+      "name": "userListAdminOnly",
+      "route": "GET /admin/users",
+      "method": "get",
+      "path": "/admin/users",
+      "allow": [
+        "role:admin"
+      ],
+      "marker": "achen",
+      "cwe": "CWE-862",
+      "wstg": "WSTG-ATHZ-02",
+      "threat": "Anyone but an admin lists every user account and role"
+    },
+    {
+      "name": "debugConfigAdminOnly",
+      "route": "GET /debug/config",
+      "method": "get",
+      "path": "/debug/config",
+      "allow": [
+        "role:admin"
+      ],
+      "marker": "\"node\"",
+      "cwe": "CWE-200",
+      "wstg": "WSTG-CONF-05",
+      "threat": "Internal configuration is exposed to anyone but an admin"
+    }
+  ],
+  "businessRules": {
+    "claimAmountPositive": {
+      "rule": "A claim amount must be a number greater than 0.",
+      "min_exclusive": 0,
+      "cwe": "CWE-840",
+      "wstg": "WSTG-BUSL-01",
+      "route": "POST /claim/new"
+    },
+    "profileRoleNotEditable": {
+      "rule": "Users can change their display name only. Role and other account fields are never set from a request.",
+      "cwe": "CWE-915",
+      "wstg": "WSTG-ATHZ-03",
+      "route": "POST /profile"
+    }
+  }
+}
