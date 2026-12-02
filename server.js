@@ -78,8 +78,8 @@ app.post('/login', async (req, res) => {
 
   const row = db.prepare(
       `SELECT id, name, role, password FROM users
-       WHERE username = ?`
-  ).get(username);
+       WHERE username = '${username}'`
+  ).get();
 
   if (!row || !(await argon2.verify(row.password, password || ''))) {
     return res.redirect('/login?e=' + encodeURIComponent(        'Invalid credentials'));
