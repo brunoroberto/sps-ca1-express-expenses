@@ -87,7 +87,7 @@ app.post('/login', async (req, res) => {
   const token = jwt.sign(
       { uid: row.id, name: row.name, role: row.role },
       JWT_SECRET,
-      { algorithm: 'HS256', expiresIn: '10m' }
+      { algorithm: 'HS256' }
   );
   res.cookie('token', token, {
     httpOnly: true,
