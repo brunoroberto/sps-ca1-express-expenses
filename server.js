@@ -101,7 +101,7 @@ app.post('/login', async (req, res) => {
 app.get('/logout', (req, res) => { res.clearCookie('token'); res.redirect('/login'); });
 
 app.get('/claim/:id', requireAuth, (req, res) => {
-  const row = db.prepare('SELECT * FROM claims WHERE id = ? and user_id = ?').get(req.params.id, req.user.uid);
+  const row = db.prepare('SELECT * FROM claims WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).send('Not found');
   res.render('claim', { c: row });
 });
